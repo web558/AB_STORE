@@ -3,127 +3,484 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AB Market - Admin</title>
+  <title>AB Market Admin - كامل</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { font-family: Arial, sans-serif; background: #111827; color: #f9fafb; margin: 0; padding: 20px; }
-    .box { max-width: 920px; margin: auto; background: #1f2937; padding: 20px; border-radius: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-    input, select, textarea, button { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374151; background: #111827; color: #fff; box-sizing: border-box; }
-    button { background: #f59e0b; color: #111827; font-weight: bold; cursor: pointer; border: none; margin-top: 10px; }
-    .products { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
-    .card { background: #111827; border: 1px solid #374151; border-radius: 10px; padding: 12px; }
-    .card img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; background: #000; }
-    .del { background: #dc2626; color: #fff; margin-top: 8px; }
-    #status { margin-top: 10px; font-size: 14px; }
+    :root { --bg:#070d19; --panel:#0f172a; --card:#172238; --line:#2b3d5c; --txt:#f1f5f9; --muted:#94a3b8; --gold:#f59e0b; --ok:#10b981; --err:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Tahoma,Arial,sans-serif; background:var(--bg); color:var(--txt); padding:16px; }
+    .wrap { max-width:1180px; margin:auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .badge { font-size:12px; padding:4px 10px; border-radius:999px; background:#1e293b; border:1px solid var(--line); color:#fbbf24; }
+    .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+    .tab { background:var(--card); color:var(--txt); border:1px solid var(--line); padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:bold; }
+    .tab.active { background:var(--gold); color:#070d19; border-color:var(--gold); }
+    .panel { display:none; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+    .panel.active { display:block; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+    input,select,textarea,button { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:14px; }
+    button { cursor:pointer; font-weight:bold; border:none; }
+    .gold { background:var(--gold); color:#070d19; }
+    .ok { background:var(--ok); color:#042f2e; }
+    .del { background:var(--err); color:#fff; }
+    .ghost { background:var(--card); color:var(--txt); border:1px solid var(--line); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-top:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+    .card img { width:100%; height:150px; object-fit:cover; border-radius:8px; background:#070d19; }
+    .pill { font-size:11px; padding:3px 8px; border-radius:6px; display:inline-block; }
+    .pill-on { background:rgba(16,185,129,.18); color:#6ee7b7; }
+    .pill-off { background:rgba(239,68,68,.18); color:#fca5a5; }
+    .cat-row { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); padding:10px 12px; border-radius:10px; margin-top:8px; }
+    #log { margin-top:12px; padding:10px 12px; border-radius:10px; background:var(--card); border:1px solid var(--line); font-size:13px; }
+    .lock { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:16px; z-index:999; }
+    .lock.hide { display:none; }
+    .lock-card { width:100%; max-width:360px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px; text-align:center; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; padding:16px; z-index:500; }
+    .modal-bg.open { display:flex; }
+    .modal { width:100%; max-width:560px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>لوحة الأدمن - AB Market</h2>
+  <div id="lockScreen" class="lock">
+    <div class="lock-card">
+      <h3 style="margin:0 0 6px;">دخول الأدمن</h3>
+      <div class="badge" style="margin-bottom:12px;">AB Market · Passcode Lock</div>
+      <form id="pinForm">
+        <input id="pinInput" type="password" placeholder="أدخل كود الحماية" style="text-align:center;letter-spacing:2px;" required />
+        <button class="gold" style="margin-top:10px;" type="submit">فتح اللوحة</button>
+        <div id="pinMsg" style="color:#fca5a5;font-size:13px;margin-top:8px;min-height:18px;"></div>
+      </form>
+    </div>
+  </div>
 
-    <form id="productForm">
+  <div id="appShell" class="wrap" style="display:none;">
+    <div class="top">
+      <div class="row">
+        <h2 style="margin:0;">AB Market Admin</h2>
+        <span class="badge">Supabase Live</span>
+      </div>
+      <div class="row">
+        <a href="/index.html" target="_blank" style="color:#fbbf24;text-decoration:none;border:1px solid var(--line);padding:8px 12px;border-radius:10px;">المتجر</a>
+        <button class="ghost" style="width:auto;" onclick="refreshAll()">تحديث</button>
+        <button class="del" style="width:auto;" onclick="logout()">قفل</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-t="prod">المنتجات</button>
+      <button class="tab" data-t="cats">الكاتيكوري</button>
+      <button class="tab" data-t="wa">واتساب والمتجر</button>
+      <button class="tab" data-t="io">نسخة احتياطية</button>
+    </div>
+
+    <section id="t-prod" class="panel active">
+      <h3 style="margin-top:0;">إضافة منتج</h3>
+      <form id="addForm">
+        <div class="grid">
+          <input id="a_name" placeholder="اسم المنتج" required />
+          <input id="a_price" type="number" step="0.01" placeholder="الثمن" required />
+          <input id="a_old" type="number" step="0.01" placeholder="الثمن القديم" />
+          <select id="a_cat"></select>
+        </div>
+        <div class="grid" style="margin-top:10px;">
+          <input id="a_img" placeholder="رابط الصورة https://..." required />
+          <input id="a_file" type="file" accept="image/*" onchange="fileToDataUrl(this,'a_img')" />
+          <select id="a_vis">
+            <option value="1">ظاهر</option>
+            <option value="0">مخفي</option>
+          </select>
+        </div>
+        <textarea id="a_desc" rows="2" placeholder="وصف المنتج" style="margin-top:10px;"></textarea>
+        <button class="gold" style="margin-top:10px;" type="submit">+ حفظ المنتج</button>
+      </form>
+
+      <div class="row" style="margin-top:16px;">
+        <input id="q" placeholder="بحث بالاسم أو الكاتيكوري..." style="max-width:280px;" oninput="drawProducts()" />
+        <select id="qCat" style="max-width:210px;" onchange="drawProducts()"></select>
+      </div>
+      <div id="prodGrid" class="cards"></div>
+    </section>
+
+    <section id="t-cats" class="panel">
+      <h3 style="margin-top:0;">إدارة الكاتيكوري</h3>
+      <div class="row">
+        <input id="catNew" placeholder="اسم كاتيكوري جديدة" style="flex:1;min-width:220px;" />
+        <button class="ok" style="width:auto;" onclick="addCat()">إضافة</button>
+      </div>
+      <div id="catList"></div>
+    </section>
+
+    <section id="t-wa" class="panel">
+      <h3 style="margin-top:0;">واتساب والمتجر</h3>
       <div class="grid">
-        <input type="text" id="name" placeholder="اسم المنتج" required />
-        <input type="number" id="price" placeholder="الثمن الحالي (DH)" step="0.01" required />
-        <input type="number" id="old_price" placeholder="الثمن القديم (DH)" step="0.01" />
-        <select id="category">
-          <option value="Montres">Montres</option>
-          <option value="LED">Décoration LED</option>
-          <option value="Electronique">Electronique</option>
-          <option value="Maison">Maison</option>
-        </select>
+        <input id="w_name" placeholder="اسم المتجر" />
+        <input id="w_curr" placeholder="العملة (DH)" />
+        <input id="w_phone" placeholder="رقم واتساب (2126...)" />
+        <input id="w_url" placeholder="رابط واتساب مخصص (اختياري)" />
       </div>
-      <div style="margin-top:12px;">
-        <input type="text" id="image" placeholder="رابط الصورة (https://...)" required />
+      <input id="w_msg" placeholder="رسالة الطلب ({name}, {price}, {currency})" style="margin-top:10px;" />
+      <div class="row" style="margin-top:12px;">
+        <label class="row" style="background:var(--card);border:1px solid var(--line);padding:10px 12px;border-radius:10px;cursor:pointer;">
+          <input id="w_on" type="checkbox" style="width:auto;" />
+          <span>تفعيل رابط واتساب</span>
+        </label>
+        <button class="gold" style="width:auto;" onclick="saveCfg()">حفظ الإعدادات</button>
       </div>
-      <div style="margin-top:12px;">
-        <textarea id="description" rows="2" placeholder="وصف المنتج"></textarea>
-      </div>
-      <button type="submit">+ إضافة المنتج للمتجر</button>
-      <div id="status"></div>
-    </form>
+    </section>
 
-    <h3 style="margin-top:28px;">المنتجات الحالية</h3>
-    <div id="productsList" class="products"></div>
+    <section id="t-io" class="panel">
+      <h3 style="margin-top:0;">تصدير / استيراد JSON</h3>
+      <div class="row">
+        <button class="ok" style="width:auto;" onclick="exportJson()">تحميل نسخة JSON</button>
+        <input type="file" accept="application/json" style="max-width:300px;" onchange="importJson(this)" />
+      </div>
+    </section>
+
+    <div id="log">في انتظار فتح اللوحة...</div>
+  </div>
+
+  <div id="editBg" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin-top:0;">تعديل المنتج</h3>
+      <form id="editForm">
+        <input type="hidden" id="e_id" />
+        <div class="grid">
+          <input id="e_name" required />
+          <input id="e_price" type="number" step="0.01" required />
+          <input id="e_old" type="number" step="0.01" />
+          <select id="e_cat"></select>
+        </div>
+        <div class="grid" style="margin-top:10px;">
+          <input id="e_img" required />
+          <input id="e_file" type="file" accept="image/*" onchange="fileToDataUrl(this,'e_img')" />
+          <select id="e_vis">
+            <option value="1">ظاهر</option>
+            <option value="0">مخفي</option>
+          </select>
+        </div>
+        <textarea id="e_desc" rows="2" style="margin-top:10px;"></textarea>
+        <div class="row" style="margin-top:12px;">
+          <button class="ok" type="submit">حفظ</button>
+          <button class="ghost" type="button" onclick="closeEdit()">إلغاء</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script>
     const SUPABASE_URL = "https://khqawzbxwmrupuykqjdh.supabase.co";
     const SUPABASE_KEY = "PUT_YOUR_PUBLISHABLE_KEY_HERE";
+    const ADMIN_PIN = "1Q2W3E4R5T@";
+    const SESSION_KEY = "ab_admin_session_ok";
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const DEF_CFG = {
+      store_name: "AB Market",
+      currency: "DH",
+      wa_phone: "",
+      wa_url: "",
+      wa_enabled: true,
+      wa_msg: "بغيت نطلب: {name} - {price} {currency}",
+      categories: ["Montres", "LED", "Electronique", "Maison"]
+    };
 
-    const form = document.getElementById("productForm");
-    const statusEl = document.getElementById("status");
-    const listEl = document.getElementById("productsList");
+    let items = [];
+    let cfg = { ...DEF_CFG };
 
-    function setStatus(msg, isError = false) {
-      statusEl.textContent = msg;
-      statusEl.style.color = isError ? "#f87171" : "#34d399";
+    const setLog = (t, bad=false) => {
+      const el = document.getElementById("log");
+      el.textContent = t;
+      el.style.color = bad ? "#fca5a5" : "#6ee7b7";
+    };
+
+    function fileToDataUrl(input, targetId) {
+      const f = input.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { document.getElementById(targetId).value = r.result; };
+      r.readAsDataURL(f);
     }
 
-    async function loadProducts() {
-      const { data, error } = await sb
-        .from("products")
-        .select("*")
-        .order("id", { ascending: false });
+    function showApp() {
+      document.getElementById("lockScreen").classList.add("hide");
+      document.getElementById("appShell").style.display = "block";
+      refreshAll();
+    }
 
-      if (error) {
-        setStatus("خطأ فـ الجلب: " + error.message, true);
-        return;
+    function logout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById("appShell").style.display = "none";
+      document.getElementById("lockScreen").classList.remove("hide");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinMsg").textContent = "";
+    }
+
+    document.getElementById("pinForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (document.getElementById("pinInput").value.trim() === ADMIN_PIN) {
+        sessionStorage.setItem(SESSION_KEY, "1");
+        showApp();
+      } else {
+        document.getElementById("pinMsg").textContent = "الكود غير صحيح.";
       }
+    });
 
-      listEl.innerHTML = (data || []).map(p => `
-        <div class="card">
-          <img src="${p.image || ""}" alt="${p.name || ""}" />
-          <h4>${p.name || ""}</h4>
-          <p><strong>${p.price} DH</strong> ${p.old_price ? `<del>${p.old_price} DH</del>` : ""}</p>
-          <small>${p.category || ""}</small>
-          <button class="del" onclick="deleteProduct(${p.id})">حذف</button>
+    document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      document.getElementById("t-" + b.dataset.t).classList.add("active");
+    }));
+
+    async function loadCfg() {
+      try {
+        const { data, error } = await sb.from("store_settings").select("data").eq("id", "main").maybeSingle();
+        if (!error && data?.data) {
+          cfg = { ...DEF_CFG, ...data.data };
+          localStorage.setItem("ab_cfg_v2", JSON.stringify(cfg));
+          return;
+        }
+      } catch (_) {}
+      const local = localStorage.getItem("ab_cfg_v2");
+      if (local) cfg = { ...DEF_CFG, ...JSON.parse(local) };
+    }
+
+    async function saveCfg() {
+      cfg = {
+        ...cfg,
+        store_name: document.getElementById("w_name").value.trim() || "AB Market",
+        currency: document.getElementById("w_curr").value.trim() || "DH",
+        wa_phone: document.getElementById("w_phone").value.replace(/\D/g, ""),
+        wa_url: document.getElementById("w_url").value.trim(),
+        wa_msg: document.getElementById("w_msg").value.trim() || DEF_CFG.wa_msg,
+        wa_enabled: document.getElementById("w_on").checked
+      };
+      localStorage.setItem("ab_cfg_v2", JSON.stringify(cfg));
+      try {
+        const { error } = await sb.from("store_settings").upsert({ id: "main", data: cfg });
+        if (error) return setLog("محلي فقط، Supabase: " + error.message, true);
+      } catch (_) {}
+      setLog("تم حفظ إعدادات واتساب والمتجر.");
+    }
+
+    function paintCfg() {
+      document.getElementById("w_name").value = cfg.store_name || "";
+      document.getElementById("w_curr").value = cfg.currency || "DH";
+      document.getElementById("w_phone").value = cfg.wa_phone || "";
+      document.getElementById("w_url").value = cfg.wa_url || "";
+      document.getElementById("w_msg").value = cfg.wa_msg || DEF_CFG.wa_msg;
+      document.getElementById("w_on").checked = Boolean(cfg.wa_enabled);
+      paintCats();
+    }
+
+    function paintCats() {
+      const cats = cfg.categories || [];
+      const opts = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+      document.getElementById("a_cat").innerHTML = opts;
+      document.getElementById("e_cat").innerHTML = opts;
+      document.getElementById("qCat").innerHTML = `<option value="">الكل</option>` + opts;
+      document.getElementById("catList").innerHTML = cats.map((c, i) => `
+        <div class="cat-row">
+          <span>${c}</span>
+          <div class="row">
+            ${i > 0 ? `<button class="ghost" style="width:auto;" onclick="moveCat(${i},-1)">↑</button>` : ""}
+            ${i < cats.length - 1 ? `<button class="ghost" style="width:auto;" onclick="moveCat(${i},1)">↓</button>` : ""}
+            <button class="ghost" style="width:auto;" onclick="renameCat(${i})">تبديل</button>
+            <button class="del" style="width:auto;" onclick="delCat(${i})">حذف</button>
+          </div>
         </div>
       `).join("");
     }
 
-    form.addEventListener("submit", async (e) => {
+    async function addCat() {
+      const v = document.getElementById("catNew").value.trim();
+      if (!v) return;
+      if (!cfg.categories.includes(v)) cfg.categories.push(v);
+      document.getElementById("catNew").value = "";
+      paintCats();
+      await saveCfg();
+    }
+
+    async function moveCat(i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= cfg.categories.length) return;
+      [cfg.categories[i], cfg.categories[j]] = [cfg.categories[j], cfg.categories[i]];
+      paintCats();
+      await saveCfg();
+    }
+
+    async function renameCat(i) {
+      const n = prompt("الاسم الجديد للكاتيكوري:", cfg.categories[i]);
+      if (!n || !n.trim()) return;
+      cfg.categories[i] = n.trim();
+      paintCats();
+      await saveCfg();
+    }
+
+    async function delCat(i) {
+      cfg.categories.splice(i, 1);
+      paintCats();
+      await saveCfg();
+    }
+
+    async function loadItems() {
+      const { data, error } = await sb.from("products").select("*").order("id", { ascending: false });
+      if (error) return setLog("خطأ فجلب المنتجات: " + error.message, true);
+      items = data || [];
+      drawProducts();
+    }
+
+    const isHidden = p => Boolean(p.description && p.description.startsWith("[HIDDEN]"));
+    const cleanDesc = p => (p.description || "").replace(/^\[HIDDEN\]\s*/, "");
+
+    function drawProducts() {
+      const q = (document.getElementById("q").value || "").toLowerCase().trim();
+      const cat = document.getElementById("qCat").value;
+      const list = items.filter(p => {
+        const matchCat = !cat || p.category === cat;
+        const matchQ = !q || (p.name || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById("prodGrid").innerHTML = list.map(p => {
+        const off = isHidden(p);
+        return `
+          <div class="card">
+            <img src="${p.image || ""}" alt="${p.name || ""}" />
+            <div class="row" style="justify-content:space-between;">
+              <strong>${p.name || ""}</strong>
+              <span class="pill ${off ? "pill-off" : "pill-on"}">${off ? "مخفي" : "ظاهر"}</span>
+            </div>
+            <div>${p.price} ${cfg.currency || "DH"} ${p.old_price ? `<del style="color:var(--muted)">${p.old_price}</del>` : ""}</div>
+            <small style="color:var(--muted);">${p.category || ""}</small>
+            <div class="row" style="margin-top:auto;">
+              <button class="ghost" style="flex:1;" onclick="quickPrice(${p.id},${p.price})">ثمن</button>
+              <button class="ghost" style="flex:1;" onclick="toggleVis(${p.id})">${off ? "إظهار" : "إخفاء"}</button>
+              <button class="gold" style="flex:1;" onclick="openEdit(${p.id})">تعديل</button>
+              <button class="del" style="flex:1;" onclick="delItem(${p.id})">حذف</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("addForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      setStatus("جاري الإضافة...");
-
-      const payload = {
-        name: document.getElementById("name").value.trim(),
-        price: Number(document.getElementById("price").value),
-        old_price: document.getElementById("old_price").value ? Number(document.getElementById("old_price").value) : null,
-        category: document.getElementById("category").value,
-        image: document.getElementById("image").value.trim(),
-        description: document.getElementById("description").value.trim() || null
+      const off = document.getElementById("a_vis").value === "0";
+      const desc = document.getElementById("a_desc").value.trim();
+      const row = {
+        name: document.getElementById("a_name").value.trim(),
+        price: Number(document.getElementById("a_price").value),
+        old_price: document.getElementById("a_old").value ? Number(document.getElementById("a_old").value) : null,
+        category: document.getElementById("a_cat").value,
+        image: document.getElementById("a_img").value.trim(),
+        description: off ? `[HIDDEN] ${desc}` : (desc || null)
       };
-
-      const { error } = await sb.from("products").insert([payload]);
-      if (error) {
-        setStatus("خطأ فـ الإضافة: " + error.message, true);
-        return;
-      }
-
-      form.reset();
-      setStatus("تزاد المنتج بنجاح!");
-      loadProducts();
+      const { error } = await sb.from("products").insert([row]);
+      if (error) return setLog("خطأ فالإضافة: " + error.message, true);
+      e.target.reset();
+      setLog("تزاد المنتج.");
+      loadItems();
     });
 
-    window.deleteProduct = async function(id) {
+    function openEdit(id) {
+      const p = items.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("e_id").value = p.id;
+      document.getElementById("e_name").value = p.name || "";
+      document.getElementById("e_price").value = p.price || "";
+      document.getElementById("e_old").value = p.old_price || "";
+      document.getElementById("e_cat").value = p.category || "";
+      document.getElementById("e_img").value = p.image || "";
+      document.getElementById("e_vis").value = isHidden(p) ? "0" : "1";
+      document.getElementById("e_desc").value = cleanDesc(p);
+      document.getElementById("editBg").classList.add("open");
+    }
+
+    function closeEdit() { document.getElementById("editBg").classList.remove("open"); }
+
+    document.getElementById("editForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById("e_id").value);
+      const off = document.getElementById("e_vis").value === "0";
+      const desc = document.getElementById("e_desc").value.trim();
+      const row = {
+        name: document.getElementById("e_name").value.trim(),
+        price: Number(document.getElementById("e_price").value),
+        old_price: document.getElementById("e_old").value ? Number(document.getElementById("e_old").value) : null,
+        category: document.getElementById("e_cat").value,
+        image: document.getElementById("e_img").value.trim(),
+        description: off ? `[HIDDEN] ${desc}` : (desc || null)
+      };
+      const { error } = await sb.from("products").update(row).eq("id", id);
+      if (error) return setLog("خطأ فالتعديل: " + error.message, true);
+      closeEdit();
+      setLog("تبدّل المنتج.");
+      loadItems();
+    });
+
+    async function quickPrice(id, cur) {
+      const n = prompt("الثمن الجديد:", cur);
+      if (n === null || isNaN(Number(n))) return;
+      const { error } = await sb.from("products").update({ price: Number(n) }).eq("id", id);
+      if (error) return setLog(error.message, true);
+      setLog("تبدّل الثمن.");
+      loadItems();
+    }
+
+    async function toggleVis(id) {
+      const p = items.find(x => x.id === id);
+      if (!p) return;
+      const desc = cleanDesc(p);
+      const nextDesc = isHidden(p) ? (desc || null) : `[HIDDEN] ${desc}`;
+      const { error } = await sb.from("products").update({ description: nextDesc }).eq("id", id);
+      if (error) return setLog(error.message, true);
+      loadItems();
+    }
+
+    async function delItem(id) {
+      if (!confirm("حذف المنتج؟")) return;
       const { error } = await sb.from("products").delete().eq("id", id);
-      if (error) {
-        setStatus("خطأ فـ الحذف: " + error.message, true);
-        return;
+      if (error) return setLog(error.message, true);
+      setLog("تحذف المنتج.");
+      loadItems();
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify({ cfg, items }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ab-market-backup.json";
+      a.click();
+    }
+
+    async function importJson(input) {
+      const f = input.files?.[0];
+      if (!f) return;
+      const parsed = JSON.parse(await f.text());
+      if (parsed.cfg) { cfg = { ...DEF_CFG, ...parsed.cfg }; paintCfg(); await saveCfg(); }
+      if (Array.isArray(parsed.items) && parsed.items.length) {
+        const clean = parsed.items.map(({ id, ...rest }) => rest);
+        const { error } = await sb.from("products").insert(clean);
+        if (error) return setLog(error.message, true);
+        setLog("تم استيراد المنتجات.");
+        loadItems();
       }
-      setStatus("تحذف المنتج.");
-      loadProducts();
-    };
+    }
 
-    sb.channel("products-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "products" }, loadProducts)
-      .subscribe();
+    async function refreshAll() {
+      await loadCfg();
+      paintCfg();
+      await loadItems();
+      setLog("مزامنة ناجحة.");
+    }
 
-    loadProducts();
+    sb.channel("ab-admin-v2").on("postgres_changes", { event: "*", schema: "public", table: "products" }, () => {
+      if (sessionStorage.getItem(SESSION_KEY) === "1") loadItems();
+    }).subscribe();
+
+    if (sessionStorage.getItem(SESSION_KEY) === "1") showApp();
   </script>
 </body>
 </html>
