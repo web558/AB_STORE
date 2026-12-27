@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AB Market - Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #111827; color: #f9fafb; margin: 0; padding: 20px; }
+    .box { max-width: 920px; margin: auto; background: #1f2937; padding: 20px; border-radius: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    input, select, textarea, button { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374151; background: #111827; color: #fff; box-sizing: border-box; }
+    button { background: #f59e0b; color: #111827; font-weight: bold; cursor: pointer; border: none; margin-top: 10px; }
+    .products { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+    .card { background: #111827; border: 1px solid #374151; border-radius: 10px; padding: 12px; }
+    .card img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; background: #000; }
+    .del { background: #dc2626; color: #fff; margin-top: 8px; }
+    #status { margin-top: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>لوحة الأدمن - AB Market</h2>
+
+    <form id="productForm">
+      <div class="grid">
+        <input type="text" id="name" placeholder="اسم المنتج" required />
+        <input type="number" id="price" placeholder="الثمن الحالي (DH)" step="0.01" required />
+        <input type="number" id="old_price" placeholder="الثمن القديم (DH)" step="0.01" />
+        <select id="category">
+          <option value="Montres">Montres</option>
+          <option value="LED">Décoration LED</option>
+          <option value="Electronique">Electronique</option>
+          <option value="Maison">Maison</option>
+        </select>
+      </div>
+      <div style="margin-top:12px;">
+        <input type="text" id="image" placeholder="رابط الصورة (https://...)" required />
+      </div>
+      <div style="margin-top:12px;">
+        <textarea id="description" rows="2" placeholder="وصف المنتج"></textarea>
+      </div>
+      <button type="submit">+ إضافة المنتج للمتجر</button>
+      <div id="status"></div>
+    </form>
+
+    <h3 style="margin-top:28px;">المنتجات الحالية</h3>
+    <div id="productsList" class="products"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://khqawzbxwmrupuykqjdh.supabase.co";
+    const SUPABASE_KEY = "PUT_YOUR_PUBLISHABLE_KEY_HERE";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const form = document.getElementById("productForm");
+    const statusEl = document.getElementById("status");
+    const listEl = document.getElementById("productsList");
+
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.style.color = isError ? "#f87171" : "#34d399";
+    }
+
+    async function loadProducts() {
+      const { data, error } = await sb
+        .from("products")
+        .select("*")
+        .order("id", { ascending: false });
+
+      if (error) {
+        setStatus("خطأ فـ الجلب: " + error.message, true);
+        return;
+      }
+
+      listEl.innerHTML = (data || []).map(p => `
+        <div class="card">
+          <img src="${p.image || ""}" alt="${p.name || ""}" />
+          <h4>${p.name || ""}</h4>
+          <p><strong>${p.price} DH</strong> ${p.old_price ? `<del>${p.old_price} DH</del>` : ""}</p>
+          <small>${p.category || ""}</small>
+          <button class="del" onclick="deleteProduct(${p.id})">حذف</button>
+        </div>
+      `).join("");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setStatus("جاري الإضافة...");
+
+      const payload = {
+        name: document.getElementById("name").value.trim(),
+        price: Number(document.getElementById("price").value),
+        old_price: document.getElementById("old_price").value ? Number(document.getElementById("old_price").value) : null,
+        category: document.getElementById("category").value,
+        image: document.getElementById("image").value.trim(),
+        description: document.getElementById("description").value.trim() || null
+      };
+
+      const { error } = await sb.from("products").insert([payload]);
+      if (error) {
+        setStatus("خطأ فـ الإضافة: " + error.message, true);
+        return;
+      }
+
+      form.reset();
+      setStatus("تزاد المنتج بنجاح!");
+      loadProducts();
+    });
+
+    window.deleteProduct = async function(id) {
+      const { error } = await sb.from("products").delete().eq("id", id);
+      if (error) {
+        setStatus("خطأ فـ الحذف: " + error.message, true);
+        return;
+      }
+      setStatus("تحذف المنتج.");
+      loadProducts();
+    };
+
+    sb.channel("products-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "products" }, loadProducts)
+      .subscribe();
+
+    loadProducts();
+  </script>
+</body>
+</html>
